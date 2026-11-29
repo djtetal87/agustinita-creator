@@ -49,7 +49,7 @@ double fingerprintDiff(Uint8List a, Uint8List b) {
 Future<List<int>> autoSelectPages(
   Uint8List pdf,
   int pageCount, {
-  double threshold = 12,
+  double threshold = 2.5, // afinado con una agenda real de 398 págs (≈14 elegidas)
   int cap = 30,
   void Function(int done, int total)? onProgress,
   bool Function()? cancelled,
