@@ -96,3 +96,17 @@ Future<Uint8List?> pickImageFull() async {
   if (x == null) return null;
   return x.readAsBytes();
 }
+
+/// Elige un PDF anterior (Mac e iPad/iPhone con el selector de archivos del sistema).
+Future<Uint8List?> pickPdf() async {
+  final x = await openFile(acceptedTypeGroups: const [
+    XTypeGroup(
+      label: 'PDF',
+      extensions: ['pdf'],
+      mimeTypes: ['application/pdf'],
+      uniformTypeIdentifiers: ['com.adobe.pdf'],
+    ),
+  ]);
+  if (x == null) return null;
+  return x.readAsBytes();
+}

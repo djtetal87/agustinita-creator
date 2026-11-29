@@ -9,6 +9,7 @@ import '../planner/sections.dart';
 import '../specs.dart';
 import '../theme_spec.dart';
 import 'fonts.dart';
+import 'project_embed.dart';
 
 part 'planner_pages.dart';
 part 'birthday_pages.dart';
@@ -75,7 +76,14 @@ class CharacterOverlay {
 class AgendaBuilder {
   final AgendaJob job;
   final PdfFonts f;
-  AgendaBuilder(this.job, this.f);
+  /// JSON del proyecto (UTF-8) que se incrusta como adjunto en cada PDF.
+  final Uint8List? project;
+  AgendaBuilder(this.job, this.f, {this.project});
+
+  void _embedProject(pw.Document doc) {
+    final p = project;
+    if (p != null) embedProjectFile(doc.document, p);
+  }
 
   StyleSpec get s => job.style;
   AgendaSpec get sp => job.spec;
@@ -143,6 +151,7 @@ class AgendaBuilder {
       doc.addPage(_sheet(i, i + 1, ringLeft: true)); // cara frontal
       doc.addPage(_sheet(i + 2, i + 3, ringLeft: !job.mirrorBack)); // reverso
     }
+    _embedProject(doc);
     return doc.save();
   }
 
@@ -169,6 +178,7 @@ class AgendaBuilder {
               ]),
       ));
     }
+    _embedProject(doc);
     return doc.save();
   }
 
@@ -820,6 +830,7 @@ class AgendaBuilder {
         ]);
       },
     ));
+    _embedProject(doc);
     return doc.save();
   }
 

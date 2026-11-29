@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart' show compute;
 import 'package:flutter/material.dart';
 
 import '../ai/fal_service.dart';
@@ -8,6 +9,9 @@ import '../app_settings.dart';
 import '../export.dart';
 import '../pdf/agenda_builder.dart';
 import '../pdf/fonts.dart';
+import '../pdf/pdf_image_extractor.dart';
+import '../project.dart';
+import 'rescue_dialog.dart';
 import '../planner/sections.dart';
 import 'package:printing/printing.dart';
 import 'title_preview.dart';
@@ -85,6 +89,7 @@ class _AgendaScreenState extends State<AgendaScreen> {
   bool _busyCover = false;
   bool _busyInterior = false;
   bool _busyExport = false;
+  bool _busyOpen = false;
 
   FalService get _ai => FalService(apiKey: widget.settings.falKey, textModel: widget.settings.falModel);
   /// Estilo con la paleta derivada del color de tinta elegido (si hay).
@@ -366,12 +371,213 @@ class _AgendaScreenState extends State<AgendaScreen> {
     if (mounted) toast(context, 'Cuestionario copiado. Pégalo en WhatsApp.');
   }
 
+  // ---------- Proyecto incrustado y PDF anterior ----------
+
+  AgendaProject _toProject() {
+    final art = <String, Uint8List>{};
+    void put(String k, Uint8List? b) {
+      if (b != null) art[k] = b;
+    }
+    put('interior', _interior);
+    put('cover', _cover);
+    put('character', _character);
+    put('separator', _separator);
+    _sepByMonth.forEach((m, b) => art['sep$m'] = b);
+    return AgendaProject(art: art, state: {
+      'name': _name,
+      'phrase': _phrase,
+      'concept': _concept,
+      'extra': _extra,
+      'interiorExtra': _interiorExtra,
+      'customPages': _customPages,
+      'colors': _colorsC.text,
+      'styleId': _styleId,
+      'sizeId': _sizeId,
+      'nameOnCover': _nameOnCover,
+      'year': _year,
+      'startMonth': _startMonth,
+      'monthsCount': _monthsCount,
+      'templateId': _templateId,
+      'sections': [
+        for (final c in _sections) {'kind': c.kind.name, 'enabled': c.enabled, 'pages': c.pages},
+      ],
+      'sepMode': _sepMode,
+      'overlay': {'enabled': _ovEnabled, 'corner': _ovCorner, 'size': _ovSize, 'opacity': _ovOpacity},
+      'mirrorBack': _mirrorBack,
+      'singlePages': _singlePages,
+      'fullBleedArt': _fullBleedArt,
+      'bleed': _bleed,
+      'coverUploaded': _coverUploaded,
+      'illustratedInterior': _illustratedInterior,
+      'settings': {
+        'audience': widget.settings.audience,
+        'inkHex': widget.settings.inkHex,
+        'titleStyle': widget.settings.titleStyle,
+        'titleScript': widget.settings.titleScript,
+        'artHasFrame': widget.settings.artHasFrame,
+      },
+    });
+  }
+
+  void _applyProject(AgendaProject p) {
+    final s = p.state;
+    String str(String k, String d) => s[k] is String ? s[k] as String : d;
+    bool b(String k, bool d) => s[k] is bool ? s[k] as bool : d;
+    int i(String k, int d) => s[k] is num ? (s[k] as num).toInt() : d;
+    final ov = s['overlay'] is Map ? Map<String, dynamic>.from(s['overlay'] as Map) : <String, dynamic>{};
+    final st = s['settings'] is Map ? Map<String, dynamic>.from(s['settings'] as Map) : <String, dynamic>{};
+
+    _nameC.text = str('name', '');
+    _phraseC.text = str('phrase', '');
+    _conceptC.text = str('concept', '');
+    _extraC.text = str('extra', '');
+    _interiorExtraC.text = str('interiorExtra', '');
+    _customPagesC.text = str('customPages', '');
+    _colorsC.text = str('colors', '');
+
+    final nowY = DateTime.now().year;
+    final sections = <SectionChoice>[];
+    if (s['sections'] is List) {
+      for (final e in s['sections'] as List) {
+        if (e is! Map) continue;
+        try {
+          final kind = SectionKind.values.byName(e['kind'] as String);
+          sections.add(SectionChoice(kind,
+              enabled: e['enabled'] is bool ? e['enabled'] as bool : true,
+              pages: e['pages'] is num ? (e['pages'] as num).toInt() : null));
+        } catch (_) {}
+      }
+    }
+    final tpl = str('templateId', _templateId);
+
+    setState(() {
+      _styleId = StyleSpec.all.any((x) => x.id == str('styleId', '')) ? str('styleId', '') : _styleId;
+      _sizeId = AgendaSpec.all.any((x) => x.id == str('sizeId', '')) ? str('sizeId', '') : _sizeId;
+      _nameOnCover = b('nameOnCover', _nameOnCover);
+      _year = i('year', _year).clamp(nowY - 1, nowY + 3).toInt();
+      _startMonth = i('startMonth', _startMonth).clamp(1, 12).toInt();
+      _monthsCount = i('monthsCount', _monthsCount).clamp(1, 12).toInt();
+      if (plannerTemplates.any((t) => t.id == tpl)) _templateId = tpl;
+      if (sections.isNotEmpty) _sections = sections;
+      final mode = str('sepMode', _sepMode);
+      _sepMode = const ['uno', 'propias', 'estacion', 'mes'].contains(mode) ? mode : _sepMode;
+      _ovEnabled = ov['enabled'] is bool ? ov['enabled'] as bool : _ovEnabled;
+      _ovCorner = const ['br', 'bl', 'tr', 'tl'].contains(ov['corner']) ? ov['corner'] as String : _ovCorner;
+      _ovSize = ov['size'] is num ? (ov['size'] as num).toDouble() : _ovSize;
+      _ovOpacity = ov['opacity'] is num ? (ov['opacity'] as num).toDouble() : _ovOpacity;
+      _mirrorBack = b('mirrorBack', _mirrorBack);
+      _singlePages = b('singlePages', _singlePages);
+      _fullBleedArt = b('fullBleedArt', _fullBleedArt);
+      _bleed = b('bleed', _bleed);
+      _coverUploaded = b('coverUploaded', false);
+      _illustratedInterior = b('illustratedInterior', _illustratedInterior);
+
+      final cfg = widget.settings;
+      if (st['audience'] is String) cfg.audience = st['audience'] as String;
+      if (st['inkHex'] is String) cfg.inkHex = st['inkHex'] as String;
+      if (st['titleStyle'] is String) cfg.titleStyle = st['titleStyle'] as String;
+      if (st['titleScript'] is String && scriptFonts.containsKey(st['titleScript'])) {
+        cfg.titleScript = st['titleScript'] as String;
+      }
+      if (st['artHasFrame'] is bool) cfg.artHasFrame = st['artHasFrame'] as bool;
+      cfg.save();
+
+      _interior = p.art['interior'];
+      _cover = p.art['cover'];
+      _character = p.art['character'];
+      _separator = p.art['separator'];
+      _sepByMonth.clear();
+      for (var m = 1; m <= 12; m++) {
+        final x = p.art['sep$m'];
+        if (x != null) _sepByMonth[m] = x;
+      }
+    });
+    _refreshCoverColors();
+  }
+
+  /// Abre un PDF anterior: si trae el proyecto incrustado lo restaura completo;
+  /// si no, rescata las imágenes grandes para reutilizar el arte sin gastar IA.
+  Future<void> _openPreviousPdf() async {
+    if (_busyOpen) return;
+    final bytes = await pickPdf();
+    if (bytes == null) return;
+    setState(() => _busyOpen = true);
+    try {
+      final scan = await compute(scanPdf, bytes);
+      if (!mounted) return;
+      final pj = scan.projectJson;
+      if (pj != null) {
+        final project = AgendaProject.tryParse(pj);
+        if (project != null) {
+          _applyProject(project);
+          toast(context, 'Proyecto restaurado. Revisa y vuelve a exportar.');
+          return;
+        }
+      }
+      if (scan.images.isEmpty) {
+        toast(context, 'No encontré imágenes grandes en ese PDF.');
+        return;
+      }
+      setState(() => _busyOpen = false);
+      final choice = await showRescueDialog(
+        context,
+        images: scan.images,
+        pageCount: scan.pageCount,
+        currentMode: _sepMode,
+        startMonth: _startMonth,
+      );
+      if (choice == null || !mounted) return;
+      _applyRescue(choice);
+      toast(context, 'Arte rescatado: no se gastaron créditos de IA. Completa nombre y plantilla y exporta de nuevo.');
+    } catch (e) {
+      if (mounted) toast(context, 'No pude abrir el PDF: $e');
+    } finally {
+      if (mounted) setState(() => _busyOpen = false);
+    }
+  }
+
+  void _applyRescue(RescueChoice c) {
+    const seasonOfMonth = [0, 0, 1, 1, 1, 2, 2, 2, 3, 3, 3, 0]; // ene..dic
+    setState(() {
+      c.assigned.forEach((role, bytes) {
+        if (role == 'interior') {
+          _interior = bytes;
+          _illustratedInterior = true;
+        } else if (role == 'cover') {
+          _cover = bytes;
+          _coverUploaded = true;
+          _nameOnCover = false;
+        } else if (role == 'character') {
+          _character = bytes;
+        }
+      });
+      final seps = c.assigned.entries.where((e) => e.key.startsWith('sep:')).toList();
+      if (seps.isNotEmpty) {
+        _sepMode = c.sepMode;
+        _sepByMonth.clear();
+        for (final e in seps) {
+          final n = int.tryParse(e.key.substring(4)) ?? 0;
+          if (c.sepMode == 'uno') {
+            _separator = e.value;
+          } else if (c.sepMode == 'estacion') {
+            for (var m = 1; m <= 12; m++) {
+              if (seasonOfMonth[m - 1] == n) _sepByMonth[m] = e.value;
+            }
+          } else if (n >= 1 && n <= 12) {
+            _sepByMonth[n] = e.value;
+          }
+        }
+      }
+    });
+    _refreshCoverColors();
+  }
+
   Future<void> _export() async {
     setState(() => _busyExport = true);
     try {
       final fonts = await PdfFonts.load(script: widget.settings.titleScript, titleStyle: TitleStyle.values.byName(widget.settings.titleStyle));
       final job = _job(fonts);
-      final b = AgendaBuilder(job, fonts);
+      final b = AgendaBuilder(job, fonts, project: _toProject().toBytes());
       var slug = _name.trim().replaceAll(RegExp(r'[^A-Za-z0-9]+'), '_');
       if (slug.isEmpty) slug = 'sin_nombre';
       final interior = await b.buildInterior();
@@ -425,6 +631,16 @@ class _AgendaScreenState extends State<AgendaScreen> {
         Text('Agenda / planner anillado', style: Theme.of(context).textTheme.headlineSmall),
         const SizedBox(height: 4),
         Text('Interior doble cara (2 páginas por hoja) + portada en hoja aparte. Margen de anillos: 15 mm (12 mm en A6). A5 por defecto.',
+            style: Theme.of(context).textTheme.bodySmall),
+        const SizedBox(height: 12),
+        OutlinedButton.icon(
+          onPressed: _busyOpen ? null : _openPreviousPdf,
+          icon: _busyOpen
+              ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+              : const Icon(Icons.folder_open),
+          label: const Text('Abrir PDF anterior'),
+        ),
+        Text('Restaura el proyecto completo (PDF de esta versión en adelante) o rescata el arte de un PDF antiguo sin gastar créditos de IA.',
             style: Theme.of(context).textTheme.bodySmall),
         const SizedBox(height: 16),
         Field('Nombre de la persona (opcional si la portada ya lo trae)', 'Agustina', (_) {}, icon: Icons.person, controller: _nameC),

@@ -1,7 +1,7 @@
 name: agustinita_creator
 description: Agustinita Creator — diseño de agendas y post-its personalizados con IA (Agustinita Papelería).
 publish_to: "none"
-version: 0.17.0+21
+version: 0.18.0+22
 
 environment:
   sdk: ">=3.4.0 <4.0.0"
@@ -19,6 +19,7 @@ dependencies:
   image_picker: ^1.1.2
   printing: ^5.13.4
   vector_math: ^2.1.4
+  image: ^4.2.0
 
 dev_dependencies:
   flutter_test:
