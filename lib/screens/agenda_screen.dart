@@ -89,6 +89,7 @@ class _AgendaScreenState extends State<AgendaScreen> {
   bool _busyCover = false;
   bool _busyInterior = false;
   bool _busyExport = false;
+  bool _busySample = false;
   bool _busyOpen = false;
 
   FalService get _ai => FalService(apiKey: widget.settings.falKey, textModel: widget.settings.falModel);
@@ -578,6 +579,28 @@ class _AgendaScreenState extends State<AgendaScreen> {
     _refreshCoverColors();
   }
 
+  /// PDF liviano para mostrarle a la clienta: 1 página por sección + resumen.
+  Future<void> _exportSample() async {
+    if (_busySample) return;
+    setState(() => _busySample = true);
+    try {
+      final fonts = await PdfFonts.load(script: widget.settings.titleScript, titleStyle: TitleStyle.values.byName(widget.settings.titleStyle));
+      final job = _job(fonts);
+      final b = AgendaBuilder(job, fonts, project: _toProject().toBytes());
+      final tpl = plannerTemplates.where((t) => t.id == _templateId);
+      final bytes = await b.buildSample(templateLabel: tpl.isEmpty ? 'Personalizada' : tpl.first.label);
+      var slug = _name.trim().replaceAll(RegExp(r'[^A-Za-z0-9]+'), '_');
+      if (slug.isEmpty) slug = 'agenda';
+      if (mounted) setState(() => _busySample = false);
+      final paths = await exportPdfs({'Muestra_$slug.pdf': bytes});
+      if (paths != null && mounted) toast(context, 'Muestra exportada.');
+    } catch (e) {
+      if (mounted) toast(context, 'Error al crear la muestra: $e');
+    } finally {
+      if (mounted) setState(() => _busySample = false);
+    }
+  }
+
   Future<void> _export() async {
     setState(() => _busyExport = true);
     try {
@@ -1000,6 +1023,14 @@ class _AgendaScreenState extends State<AgendaScreen> {
               ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
               : const Icon(Icons.preview),
           label: const Text('Vista previa (8 hojas)'),
+        ),
+        const SizedBox(height: 8),
+        OutlinedButton.icon(
+          onPressed: _busySample ? null : _exportSample,
+          icon: _busySample
+              ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+              : const Icon(Icons.visibility_outlined),
+          label: const Text('Muestra para la clienta'),
         ),
         const SizedBox(height: 8),
         OutlinedButton.icon(

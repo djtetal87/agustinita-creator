@@ -13,6 +13,7 @@ import 'project_embed.dart';
 
 part 'planner_pages.dart';
 part 'birthday_pages.dart';
+part 'sample_pages.dart';
 
 /// Datos que vienen del formulario de Agenda.
 class AgendaJob {
@@ -819,7 +820,21 @@ class AgendaBuilder {
               width: sp.coverW * mm,
               height: sp.coverH * mm,
               decoration: left > 0 ? pw.BoxDecoration(border: pw.Border.all(color: PdfColors.grey400, width: 0.2)) : null,
-              child: pw.Stack(fit: pw.StackFit.expand, children: [
+              child: _coverFace(b),
+            ),
+          ),
+          // marcas de corte (solo si hay margen alrededor)
+          if (left > 0) ..._cropMarks(left, top, sp.coverW, sp.coverH),
+        ]);
+      },
+    ));
+    _embedProject(doc);
+    return doc.save();
+  }
+
+  /// Cara de la portada (arte o color liso + nombre/frase). Compartida con la muestra.
+  pw.Widget _coverFace(double b) {
+    return pw.Stack(fit: pw.StackFit.expand, children: [
                 if (job.coverArt != null)
                   pw.Positioned(
                     left: -b * mm, top: -b * mm,
@@ -853,16 +868,7 @@ class AgendaBuilder {
                     ]),
                   ),
                 ),
-              ]),
-            ),
-          ),
-          // marcas de corte (solo si hay margen alrededor)
-          if (left > 0) ..._cropMarks(left, top, sp.coverW, sp.coverH),
-        ]);
-      },
-    ));
-    _embedProject(doc);
-    return doc.save();
+              ]);
   }
 
   static List<pw.Widget> _cropMarks(double x, double y, double w, double h) {
