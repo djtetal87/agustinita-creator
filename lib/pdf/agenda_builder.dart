@@ -220,16 +220,15 @@ class AgendaBuilder {
       // área segura (A5: 20 mm lado anillado, 10 mm exterior, 14 mm arriba/abajo)
       final ringSide = sp.safeRing, outer = sp.safeOuter;
       final framed = job.artHasFrame;
-      final R = sp.ringMargin;
-      final inX = sp.frameInsetX, inY = sp.frameInsetY;
-      final left = framed ? (ringLeft ? R + inX : inX) : (ringLeft ? ringSide : outer);
-      final right = framed ? (ringLeft ? inX : R + inX) : (ringLeft ? outer : ringSide);
-      final top = framed ? inY : sp.safeTop;
-      final bottom = framed ? inY : sp.safeBottom;
+      // Con marco propio: el arte sigue a hoja completa (igual que siempre),
+      // pero el texto queda centrado: mismo margen a ambos lados (el del anillado).
+      final left = framed ? ringSide : (ringLeft ? ringSide : outer);
+      final right = framed ? ringSide : (ringLeft ? outer : ringSide);
+      final top = sp.safeTop;
+      final bottom = sp.safeBottom;
       final charH = (H - top - bottom) * ov.sizePct;
-      // caja del arte (con marco propio: sin la franja de anillos)
-      final artW = framed ? (W - R + bleed) : (W + 2 * bleed);
-      final artLeft = framed ? (ringLeft ? R : -bleed) : -bleed;
+      final artW = W + 2 * bleed;
+      final artLeft = -bleed;
       return pw.SizedBox(
         width: W * mm,
         height: H * mm,

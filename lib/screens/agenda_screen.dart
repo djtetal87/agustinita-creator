@@ -942,8 +942,8 @@ class _AgendaScreenState extends State<AgendaScreen> {
         if (_fullBleedArt)
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
-            title: const Text('El arte tiene marco propio (centrar el texto dentro del marco)'),
-            subtitle: const Text('Úsalo cuando la IA dibuja un borde o marco: el arte se corre fuera de la zona de anillos y el texto queda centrado en el marco.'),
+            title: const Text('Centrar textos en la hoja (arte con marco propio)'),
+            subtitle: const Text('El arte queda a hoja completa y los textos usan el mismo margen a ambos lados, quedando centrados dentro del marco del diseño.'),
             value: widget.settings.artHasFrame,
             onChanged: (v) => setState(() { widget.settings.artHasFrame = v; widget.settings.save(); }),
           ),
