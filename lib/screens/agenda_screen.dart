@@ -10,6 +10,7 @@ import '../pdf/agenda_builder.dart';
 import '../pdf/fonts.dart';
 import '../planner/sections.dart';
 import 'package:printing/printing.dart';
+import 'title_preview.dart';
 import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import '../specs.dart';
 import '../theme_spec.dart';
@@ -326,6 +327,7 @@ class _AgendaScreenState extends State<AgendaScreen> {
         singlePages: _singlePages,
         fullBleedArt: _fullBleedArt,
         bleedMm: _bleed ? 3 : 0,
+        artHasFrame: widget.settings.artHasFrame,
       );
 
   /// Flujo completo: personaje (si hay foto) → portada → marco interior → separadores.
@@ -467,11 +469,13 @@ class _AgendaScreenState extends State<AgendaScreen> {
         Wrap(spacing: 8, runSpacing: 8, children: [
           for (final e in scriptFonts.entries)
             ChoiceChip(
-              label: Text(e.value),
+              label: Text(e.value, style: TextStyle(fontFamily: scriptFamilies[e.key], fontSize: 20 * (scriptScales[e.key] ?? 1.4) / 1.4)),
               selected: widget.settings.titleScript == e.key,
               onSelected: (_) => setState(() { widget.settings.titleScript = e.key; widget.settings.save(); }),
             ),
         ]),
+        const SizedBox(height: 8),
+        TitlePreviewCard(script: widget.settings.titleScript, titleStyle: widget.settings.titleStyle, inkHex: widget.settings.inkHex),
         const SizedBox(height: 12),
         InkPicker(
           hex: widget.settings.inkHex,
@@ -719,6 +723,14 @@ class _AgendaScreenState extends State<AgendaScreen> {
           value: _fullBleedArt,
           onChanged: (v) => setState(() => _fullBleedArt = v),
         ),
+        if (_fullBleedArt)
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text('El arte tiene marco propio (centrar el texto dentro del marco)'),
+            subtitle: const Text('Úsalo cuando la IA dibuja un borde o marco: el arte se corre fuera de la zona de anillos y el texto queda centrado en el marco.'),
+            value: widget.settings.artHasFrame,
+            onChanged: (v) => setState(() { widget.settings.artHasFrame = v; widget.settings.save(); }),
+          ),
         if (_singlePages)
           SwitchListTile(
             contentPadding: EdgeInsets.zero,

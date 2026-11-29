@@ -17,6 +17,18 @@ const _scriptFiles = <String, String>{
   'allura': 'Allura-Regular.ttf',
 };
 
+/// Familias registradas en pubspec.yaml para la vista previa en pantalla.
+const scriptFamilies = <String, String>{
+  'stylescript': 'StyleScript',
+  'marck': 'MarckScript',
+  'parisienne': 'Parisienne',
+  'sacramento': 'Sacramento',
+  'allura': 'Allura',
+};
+
+/// Factor para igualar la altura visual de la cursiva con Poppins Bold.
+const scriptScales = <String, double>{'allura': 1.55, 'parisienne': 1.5, 'sacramento': 1.6, 'marck': 1.4, 'stylescript': 1.35};
+
 /// Cómo se componen los títulos.
 enum TitleStyle { dual, script, plain }
 
@@ -45,7 +57,7 @@ class PdfFonts {
     final t = await _f(_scriptFiles[script] ?? _scriptFiles['stylescript']!);
     final d = await _f('LilitaOne-Regular.ttf');
     // las cursivas finas (Allura, Parisienne, Sacramento) necesitan más tamaño
-    final scale = {'allura': 1.55, 'parisienne': 1.5, 'sacramento': 1.6, 'marck': 1.4, 'stylescript': 1.35}[script] ?? 1.4;
+    final scale = scriptScales[script] ?? 1.4;
     return PdfFonts(r, m, b, t, d, titleStyle: titleStyle, scriptScale: scale);
   }
 }

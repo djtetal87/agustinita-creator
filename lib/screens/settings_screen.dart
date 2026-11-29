@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../app_settings.dart';
-import '../pdf/fonts.dart' show scriptFonts;
+import '../pdf/fonts.dart' show scriptFonts, scriptFamilies, scriptScales;
+import 'title_preview.dart';
 
 class SettingsScreen extends StatefulWidget {
   final AppSettings settings;
@@ -56,7 +57,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         DropdownButtonFormField<String>(
           value: _model,
           decoration: const InputDecoration(labelText: 'Modelo Flux (texto → imagen)', border: OutlineInputBorder()),
-          items: [for (final e in AppSettings.falModels.entries) DropdownMenuItem(value: e.key, child: Text(e.value))],
+          items: [for (final e in AppSettings.falModels.entries) DropdownMenuItem(value: e.key, child: Text(e.value, style: TextStyle(fontFamily: scriptFamilies[e.key], fontSize: 22 * (scriptScales[e.key] ?? 1.4) / 1.4)))],
           onChanged: (v) => setState(() => _model = v ?? _model),
         ),
         const SizedBox(height: 8),
@@ -82,6 +83,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
           items: [for (final e in scriptFonts.entries) DropdownMenuItem(value: e.key, child: Text(e.value))],
           onChanged: (v) => setState(() => _script = v ?? _script),
         ),
+        const SizedBox(height: 12),
+        TitlePreviewCard(script: _script, titleStyle: _tstyle, inkHex: widget.settings.inkHex),
         const SizedBox(height: 20),
         FilledButton(onPressed: _save, child: const Text('Guardar')),
         const SizedBox(height: 32),

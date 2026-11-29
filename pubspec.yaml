@@ -1,7 +1,7 @@
 name: agustinita_creator
 description: Agustinita Creator — diseño de agendas y post-its personalizados con IA (Agustinita Papelería).
 publish_to: "none"
-version: 0.16.0+20
+version: 0.17.0+21
 
 environment:
   sdk: ">=3.4.0 <4.0.0"
@@ -46,3 +46,21 @@ flutter:
           weight: 500
         - asset: assets/fonts/Poppins-Bold.ttf
           weight: 700
+    - family: StyleScript
+      fonts:
+        - asset: assets/fonts/StyleScript-Regular.ttf
+    - family: MarckScript
+      fonts:
+        - asset: assets/fonts/MarckScript-Regular.ttf
+    - family: Parisienne
+      fonts:
+        - asset: assets/fonts/Parisienne-Regular.ttf
+    - family: Sacramento
+      fonts:
+        - asset: assets/fonts/Sacramento-Regular.ttf
+    - family: Allura
+      fonts:
+        - asset: assets/fonts/Allura-Regular.ttf
+    - family: LilitaOne
+      fonts:
+        - asset: assets/fonts/LilitaOne-Regular.ttf

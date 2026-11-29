@@ -84,8 +84,15 @@ class AgendaSpec {
   double get coverH => pageH;
 
   /// Tamaño que se le pide a la IA (misma proporción que la página).
-  int get aiWidth => 1088;
-  int get aiHeight => (1088 * pageH / halfW / 16).round() * 16;
+  /// Múltiplos de 16 (~1 MP) con la proporción de la página, para que el arte
+  /// no se recorte al cubrir la hoja.
+  int get aiWidth => id == 'carta' ? 816 : 880;
+  int get aiHeight => id == 'carta' ? 1264 : 1248;
+
+  /// Con arte que trae su propio marco: separación del texto respecto al borde
+  /// del arte (lados / arriba y abajo).
+  double get frameInsetX => 12.0 * contentScale;
+  double get frameInsetY => 14.0 * contentScale;
 }
 
 /// Post-its: tamaño de cada bloque y cómo se arman en una hoja carta.

@@ -7,6 +7,7 @@ class AppSettings {
   static const _kTitleStyle = 'title_style';
   static const _kInk = 'ink_hex';
   static const _kAudience = 'audience';
+  static const _kArtFrame = 'art_has_frame';
   static const _kBackX = 'back_offset_x';
   static const _kBackY = 'back_offset_y';
 
@@ -22,6 +23,7 @@ class AppSettings {
   String titleStyle; // dual · script · plain
   String inkHex; // color del texto del papel, '' = paleta del estilo
   String audience = 'mujer'; // mujer · hombre · nina · nino · neutro
+  bool artHasFrame = false; // el arte de la IA trae su propio marco
   double backOffsetX = 0; // mm, ajuste del reverso (mini agenda)
   double backOffsetY = 0;
   AppSettings({required this.falKey, required this.falModel, this.titleScript = 'stylescript', this.titleStyle = 'dual', this.inkHex = '#6B4A7E'});
@@ -36,6 +38,7 @@ class AppSettings {
       inkHex: p.getString(_kInk) ?? '#6B4A7E',
     )
       ..audience = p.getString(_kAudience) ?? 'mujer'
+      ..artHasFrame = p.getBool(_kArtFrame) ?? false
       ..backOffsetX = p.getDouble(_kBackX) ?? 0
       ..backOffsetY = p.getDouble(_kBackY) ?? 0;
   }
@@ -48,6 +51,7 @@ class AppSettings {
     await p.setString(_kTitleStyle, titleStyle);
     await p.setString(_kInk, inkHex);
     await p.setString(_kAudience, audience);
+    await p.setBool(_kArtFrame, artHasFrame);
     await p.setDouble(_kBackX, backOffsetX);
     await p.setDouble(_kBackY, backOffsetY);
   }

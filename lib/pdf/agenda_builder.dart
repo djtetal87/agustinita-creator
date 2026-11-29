@@ -37,6 +37,9 @@ class AgendaJob {
   final bool fullBleedArt;
   /// Sangrado en mm (0 = sin sangrado). Solo aplica con singlePages.
   final double bleedMm;
+  /// true: el arte trae su propio marco; se coloca fuera de la franja de anillos
+  /// y el texto se centra dentro del marco. Solo con [fullBleedArt].
+  final bool artHasFrame;
 
   const AgendaJob({
     required this.name,
@@ -56,6 +59,7 @@ class AgendaJob {
     this.singlePages = false,
     this.fullBleedArt = true,
     this.bleedMm = 0,
+    this.artHasFrame = false,
   });
 }
 
@@ -204,10 +208,18 @@ class AgendaBuilder {
       // ---- Ilustración a página completa + área segura ----
       final W = sp.halfW, H = sp.sheetH;
       // área segura (A5: 20 mm lado anillado, 10 mm exterior, 14 mm arriba/abajo)
-      final ringSide = sp.safeRing, outer = sp.safeOuter, top = sp.safeTop, bottom = sp.safeBottom;
-      final left = ringLeft ? ringSide : outer;
-      final right = ringLeft ? outer : ringSide;
+      final ringSide = sp.safeRing, outer = sp.safeOuter;
+      final framed = job.artHasFrame;
+      final R = sp.ringMargin;
+      final inX = sp.frameInsetX, inY = sp.frameInsetY;
+      final left = framed ? (ringLeft ? R + inX : inX) : (ringLeft ? ringSide : outer);
+      final right = framed ? (ringLeft ? inX : R + inX) : (ringLeft ? outer : ringSide);
+      final top = framed ? inY : sp.safeTop;
+      final bottom = framed ? inY : sp.safeBottom;
       final charH = (H - top - bottom) * ov.sizePct;
+      // caja del arte (con marco propio: sin la franja de anillos)
+      final artW = framed ? (W - R + bleed) : (W + 2 * bleed);
+      final artLeft = framed ? (ringLeft ? R : -bleed) : -bleed;
       return pw.SizedBox(
         width: W * mm,
         height: H * mm,
@@ -215,14 +227,14 @@ class AgendaBuilder {
           // fondo: la imagen se extiende [bleed] mm hacia afuera por cada lado
           if (bg != null && !isBlank)
             pw.Positioned(
-              left: -bleed * mm, top: -bleed * mm,
+              left: artLeft * mm, top: -bleed * mm,
               child: pw.Transform(
                 // reverso: espejar para que los adornos no caigan en el anillado
                 transform: ringLeft
                     ? Matrix4.identity()
-                    : (Matrix4.identity()..translate((W + 2 * bleed) * mm, 0.0)..scale(-1.0, 1.0)),
+                    : (Matrix4.identity()..translate(artW * mm, 0.0)..scale(-1.0, 1.0)),
                 child: pw.SizedBox(
-                  width: (W + 2 * bleed) * mm, height: (H + 2 * bleed) * mm,
+                  width: artW * mm, height: (H + 2 * bleed) * mm,
                   child: pw.Image(bg, fit: pw.BoxFit.cover),
                 ),
               ),
