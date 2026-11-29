@@ -10,6 +10,7 @@ import '../specs.dart';
 import '../theme_spec.dart';
 import 'fonts.dart';
 import 'project_embed.dart';
+import 'sample_widgets.dart';
 
 part 'planner_pages.dart';
 part 'birthday_pages.dart';

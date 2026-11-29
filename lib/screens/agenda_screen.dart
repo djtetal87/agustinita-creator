@@ -12,6 +12,7 @@ import '../pdf/fonts.dart';
 import '../pdf/pdf_image_extractor.dart';
 import '../project.dart';
 import 'rescue_dialog.dart';
+import 'sample_picker_screen.dart';
 import '../planner/sections.dart';
 import 'package:printing/printing.dart';
 import 'title_preview.dart';
@@ -543,6 +544,45 @@ class _AgendaScreenState extends State<AgendaScreen> {
     }
   }
 
+  /// Muestra para la clienta desde cualquier PDF: si trae el proyecto incrustado
+  /// lo restaura y genera la muestra normal; si no, deja elegir las páginas.
+  Future<void> _sampleFromPdf() async {
+    if (_busyOpen) return;
+    final bytes = await pickPdf();
+    if (bytes == null) return;
+    setState(() => _busyOpen = true);
+    try {
+      final scan = await compute(scanPdf, bytes);
+      if (!mounted) return;
+      final pj = scan.projectJson;
+      if (pj != null) {
+        final project = AgendaProject.tryParse(pj);
+        if (project != null) {
+          _applyProject(project);
+          setState(() => _busyOpen = false);
+          toast(context, 'Proyecto restaurado: creando la muestra…');
+          await _exportSample();
+          return;
+        }
+      }
+      if (scan.pageCount <= 0) {
+        toast(context, 'Ese PDF no tiene páginas.');
+        return;
+      }
+      final fonts = await PdfFonts.load(script: widget.settings.titleScript, titleStyle: TitleStyle.values.byName(widget.settings.titleStyle));
+      if (!mounted) return;
+      setState(() => _busyOpen = false);
+      await Navigator.of(context).push(MaterialPageRoute(
+        fullscreenDialog: true,
+        builder: (_) => SamplePickerScreen(pdf: bytes, pageCount: scan.pageCount, initialName: _name.trim(), fonts: fonts),
+      ));
+    } catch (e) {
+      if (mounted) toast(context, 'No pude abrir el PDF: $e');
+    } finally {
+      if (mounted) setState(() => _busyOpen = false);
+    }
+  }
+
   void _applyRescue(RescueChoice c) {
     const seasonOfMonth = [0, 0, 1, 1, 1, 2, 2, 2, 3, 3, 3, 0]; // ene..dic
     setState(() {
@@ -669,7 +709,13 @@ class _AgendaScreenState extends State<AgendaScreen> {
               : const Icon(Icons.folder_open),
           label: const Text('Abrir PDF anterior'),
         ),
-        Text('Restaura el proyecto completo (PDF de esta versión en adelante) o rescata el arte de un PDF antiguo sin gastar créditos de IA.',
+        const SizedBox(height: 8),
+        OutlinedButton.icon(
+          onPressed: _busyOpen ? null : _sampleFromPdf,
+          icon: const Icon(Icons.visibility_outlined),
+          label: const Text('Muestra desde un PDF'),
+        ),
+        Text('Restaura el proyecto completo (PDF de esta versión en adelante) o rescata el arte de un PDF antiguo sin gastar créditos de IA. "Muestra desde un PDF" arma la muestra para la clienta con cualquier PDF.',
             style: Theme.of(context).textTheme.bodySmall),
         const SizedBox(height: 16),
         Field('Nombre de la persona (opcional si la portada ya lo trae)', 'Agustina', (_) {}, icon: Icons.person, controller: _nameC),

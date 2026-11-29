@@ -3,9 +3,6 @@ part of 'agenda_builder.dart';
 // Muestra liviana para la clienta: portada + 1 página de ejemplo por sección
 // (con marca de agua) + hoja resumen. Páginas sueltas, sin imposición.
 
-const _kSampleWatermark = 'MUESTRA';
-const _kBrand = 'Agustinita Papelería';
-const _kRad35 = -0.6109; // -35°
 
 /// Etiquetas de la agenda infantil clásica (lista `pages`).
 const _legacyKindLabels = <PageKind, String>{
@@ -77,42 +74,9 @@ extension AgendaSampleBuilder on AgendaBuilder {
     return [first];
   }
 
-  pw.Widget _samplePill(String text) => pw.Align(
-        alignment: pw.Alignment.topCenter,
-        child: pw.Padding(
-          padding: pw.EdgeInsets.only(top: 2.2 * mm),
-          child: pw.Container(
-            padding: pw.EdgeInsets.symmetric(horizontal: 2.5 * mm, vertical: 0.7 * mm),
-            decoration: pw.BoxDecoration(
-              color: PdfColor(1, 1, 1, 0.9),
-              border: pw.Border.all(color: PdfColors.grey400, width: 0.3),
-              borderRadius: pw.BorderRadius.circular(3 * mm),
-            ),
-            child: pw.Text(text, style: pw.TextStyle(font: f.regular, fontSize: 6.5, color: PdfColors.grey700)),
-          ),
-        ),
-      );
+  pw.Widget _samplePill(String text) => samplePill(f, text);
 
-  pw.Widget _sampleWatermark(double wMm) {
-    final w = wMm * mm;
-    return pw.Positioned(
-      left: 0, top: 0, right: 0, bottom: 0,
-      child: pw.Center(
-        child: pw.Transform.rotate(
-          angle: _kRad35,
-          child: pw.Opacity(
-            opacity: 0.15,
-            child: pw.Column(mainAxisSize: pw.MainAxisSize.min, children: [
-              pw.Text(_kSampleWatermark,
-                  style: pw.TextStyle(font: f.bold, fontSize: w * 0.17, color: PdfColors.grey700)),
-              pw.Text('· $_kBrand ·',
-                  style: pw.TextStyle(font: f.bold, fontSize: w * 0.065, color: PdfColors.grey700)),
-            ]),
-          ),
-        ),
-      ),
-    );
-  }
+  pw.Widget _sampleWatermark(double wMm) => sampleWatermark(f, wMm * mm);
 
   /// PDF de muestra: portada (si hay arte), una página por sección con marca de
   /// agua y etiqueta, y un resumen final. Lleva el proyecto incrustado.
@@ -219,7 +183,6 @@ extension AgendaSampleBuilder on AgendaBuilder {
           ])
         : pw.Column(children: [for (final g in groups) secLine(g)]);
 
-    final ruleStep = 7 * mm * sc;
     return pw.Page(
       pageFormat: fmt,
       margin: pw.EdgeInsets.fromLTRB(sp.safeRing * mm, sp.safeTop * mm, sp.safeOuter * mm, sp.safeBottom * mm),
@@ -237,41 +200,9 @@ extension AgendaSampleBuilder on AgendaBuilder {
         pw.SizedBox(height: 1.2 * mm),
         sectionsWidget,
         pw.SizedBox(height: 2 * mm),
-        pw.Expanded(
-          child: pw.Container(
-            width: double.infinity,
-            padding: pw.EdgeInsets.all(2.5 * mm),
-            decoration: pw.BoxDecoration(
-              border: pw.Border.all(color: s.frame, width: 0.8),
-              borderRadius: pw.BorderRadius.circular(2 * mm),
-            ),
-            child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
-              pw.Text('Cambios o comentarios',
-                  style: pw.TextStyle(font: f.bold, fontSize: 8.5 * sc, color: s.titleFg)),
-              pw.Expanded(
-                child: pw.LayoutBuilder(builder: (c, cs) {
-                  final h = cs?.maxHeight ?? 0;
-                  final n = ((h - 2 * mm) / ruleStep).floor().clamp(0, 40);
-                  return pw.Column(
-                    mainAxisAlignment: pw.MainAxisAlignment.end,
-                    children: [
-                      for (var i = 0; i < n; i++)
-                        pw.Container(
-                          height: ruleStep,
-                          decoration: pw.BoxDecoration(
-                              border: pw.Border(bottom: pw.BorderSide(color: s.rule, width: 0.4))),
-                        ),
-                    ],
-                  );
-                }),
-              ),
-            ]),
-          ),
-        ),
+        sampleCommentsBox(f, frame: s.frame, rule: s.rule, titleFg: s.titleFg, sc: sc),
         pw.SizedBox(height: 2 * mm),
-        pw.Center(
-            child: pw.Text(_kBrand,
-                style: pw.TextStyle(font: f.regular, fontSize: 6.5 * sc, color: PdfColors.grey600))),
+        sampleFooter(f, sc),
       ]),
     );
   }
