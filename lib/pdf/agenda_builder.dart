@@ -41,6 +41,10 @@ class AgendaJob {
   /// true: el arte trae su propio marco; se coloca fuera de la franja de anillos
   /// y el texto se centra dentro del marco. Solo con [fullBleedArt].
   final bool artHasFrame;
+  /// Intensidad del diseño de fondo en páginas con pauta (1 = 100 %).
+  final double artOpacity;
+  /// Velo blanco detrás del texto (0 = sin velo, 0.8 = casi blanco).
+  final double textVeil;
 
   const AgendaJob({
     required this.name,
@@ -61,6 +65,8 @@ class AgendaJob {
     this.fullBleedArt = true,
     this.bleedMm = 0,
     this.artHasFrame = false,
+    this.artOpacity = 1.0,
+    this.textVeil = 0.0,
   });
 }
 
@@ -208,6 +214,22 @@ class AgendaBuilder {
   /// Media hoja: una página con su margen para los anillos.
   /// [body] null = página en blanco. [artPage] = fondo de arte completo
   /// (separadores, página del nombre) en vez del marco interior.
+  /// Fondo con la intensidad elegida (solo páginas con pauta, no separadores).
+  pw.Widget _bgImage(pw.MemoryImage bg, bool artPage) {
+    final img = pw.Image(bg, fit: pw.BoxFit.cover);
+    final o = artPage ? 1.0 : job.artOpacity.clamp(0.0, 1.0);
+    return o >= 0.999 ? img : pw.Opacity(opacity: o, child: img);
+  }
+
+  /// Velo blanco redondeado detrás del área de texto.
+  pw.Widget _veil(double? w, double? h) => pw.Opacity(
+        opacity: job.textVeil.clamp(0.0, 0.95),
+        child: pw.Container(
+          width: w, height: h,
+          decoration: pw.BoxDecoration(color: PdfColors.white, borderRadius: pw.BorderRadius.circular(3 * mm)),
+        ),
+      );
+
   pw.Widget _half(pw.Widget? body, int number, bool ringLeft, {bool artPage = false, int month = 0, double bleed = 0}) {
     final isBlank = body == null;
     final bg = artPage ? (month > 0 ? _separatorFor(month) : _separator) : _interior;
@@ -244,7 +266,7 @@ class AgendaBuilder {
                     : (Matrix4.identity()..translate(artW * mm, 0.0)..scale(-1.0, 1.0)),
                 child: pw.SizedBox(
                   width: artW * mm, height: (H + 2 * bleed) * mm,
-                  child: pw.Image(bg, fit: pw.BoxFit.cover),
+                  child: _bgImage(bg, artPage),
                 ),
               ),
             ),
@@ -258,6 +280,11 @@ class AgendaBuilder {
                 opacity: ov.opacity,
                 child: pw.Container(height: charH * mm, child: pw.Image(_character!, fit: pw.BoxFit.contain)),
               ),
+            ),
+          if (!isBlank && !artPage && job.textVeil > 0)
+            pw.Positioned(
+              left: (left - 3) * mm, top: (top - 3) * mm,
+              child: _veil((W - left - right + 6) * mm, (H - top - bottom + 6) * mm),
             ),
           if (!isBlank)
             pw.Positioned(
@@ -312,7 +339,12 @@ class AgendaBuilder {
                   pw.ClipRRect(
                     horizontalRadius: sp.frameRadius * mm,
                     verticalRadius: sp.frameRadius * mm,
-                    child: pw.Image(bg, fit: pw.BoxFit.cover),
+                    child: _bgImage(bg, artPage),
+                  ),
+                if (bg != null && !artPage && job.textVeil > 0)
+                  pw.Padding(
+                    padding: pw.EdgeInsets.fromLTRB(9 * mm * sp.contentScale, 8 * mm * sp.contentScale, 9 * mm * sp.contentScale, 9 * mm * sp.contentScale),
+                    child: _veil(null, null),
                   ),
                 if (showChar)
                   pw.Positioned(

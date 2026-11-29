@@ -333,6 +333,8 @@ class _AgendaScreenState extends State<AgendaScreen> {
         fullBleedArt: _fullBleedArt,
         bleedMm: _bleed ? 3 : 0,
         artHasFrame: widget.settings.artHasFrame,
+        artOpacity: widget.settings.artOpacity,
+        textVeil: widget.settings.textVeil,
       );
 
   /// Flujo completo: personaje (si hay foto) → portada → marco interior → separadores.
@@ -415,6 +417,8 @@ class _AgendaScreenState extends State<AgendaScreen> {
         'titleStyle': widget.settings.titleStyle,
         'titleScript': widget.settings.titleScript,
         'artHasFrame': widget.settings.artHasFrame,
+        'artOpacity': widget.settings.artOpacity,
+        'textVeil': widget.settings.textVeil,
       },
     });
   }
@@ -480,6 +484,8 @@ class _AgendaScreenState extends State<AgendaScreen> {
         cfg.titleScript = st['titleScript'] as String;
       }
       if (st['artHasFrame'] is bool) cfg.artHasFrame = st['artHasFrame'] as bool;
+      if (st['artOpacity'] is num) cfg.artOpacity = (st['artOpacity'] as num).toDouble();
+      if (st['textVeil'] is num) cfg.textVeil = (st['textVeil'] as num).toDouble();
       cfg.save();
 
       _interior = p.art['interior'];
@@ -834,6 +840,25 @@ class _AgendaScreenState extends State<AgendaScreen> {
         if (_illustratedInterior)
           Field('Indicaciones para el interior (opcional)', 'solo flores, sin personaje · más suave que la portada',
               (_) {}, maxLines: 2, controller: _interiorExtraC),
+        const SectionTitle('Diseño de fondo en las páginas con pauta'),
+        Text('Para que los adornos no compitan con lo que se escribe. No afecta la portada ni los separadores.',
+            style: Theme.of(context).textTheme.bodySmall),
+        Row(children: [
+          const SizedBox(width: 90, child: Text('Intensidad')),
+          Expanded(child: Slider(value: widget.settings.artOpacity, min: 0.2, max: 1.0, divisions: 16,
+              label: '${(widget.settings.artOpacity * 100).round()} %',
+              onChanged: (v) => setState(() => widget.settings.artOpacity = v),
+              onChangeEnd: (_) => widget.settings.save())),
+          Text('${(widget.settings.artOpacity * 100).round()} %'),
+        ]),
+        Row(children: [
+          const SizedBox(width: 90, child: Text('Velo blanco detrás del texto')),
+          Expanded(child: Slider(value: widget.settings.textVeil, min: 0.0, max: 0.8, divisions: 16,
+              label: widget.settings.textVeil == 0 ? 'Sin velo' : '${(widget.settings.textVeil * 100).round()} %',
+              onChanged: (v) => setState(() => widget.settings.textVeil = v),
+              onChangeEnd: (_) => widget.settings.save())),
+          Text(widget.settings.textVeil == 0 ? 'Sin velo' : '${(widget.settings.textVeil * 100).round()} %'),
+        ]),
         const SectionTitle('Personaje en las páginas con pauta'),
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
@@ -865,7 +890,7 @@ class _AgendaScreenState extends State<AgendaScreen> {
           ]),
           Row(children: [
             const SizedBox(width: 70, child: Text('Opacidad')),
-            Expanded(child: Slider(value: _ovOpacity, min: 0.10, max: 1.0, divisions: 18,
+            Expanded(child: Slider(value: _ovOpacity, min: 0.0, max: 1.0, divisions: 20,
                 label: '${(_ovOpacity * 100).round()} %', onChanged: (v) => setState(() => _ovOpacity = v))),
             Text('${(_ovOpacity * 100).round()} %'),
           ]),
